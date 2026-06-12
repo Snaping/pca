@@ -1,5 +1,5 @@
 import dash
-from dash import dcc, html, Input, Output, dash_table
+from dash import dcc, html, Input, Output, State, dash_table, ctx
 import plotly.graph_objects as go
 import plotly.express as px
 import pandas as pd
@@ -9,7 +9,6 @@ from data.generate_data import load_or_generate_data
 from ml.clustering import (
     CustomerClusterEngine,
     compute_sankey_data,
-    determine_optimal_k,
     FEATURE_COLUMNS,
 )
 
@@ -29,6 +28,36 @@ app = dash.Dash(
 )
 
 COLORS = px.colors.qualitative.Plotly
+
+STEP_BTN_LEFT = {
+    "width": "34px",
+    "height": "38px",
+    "border": "1px solid #ddd",
+    "borderRight": "none",
+    "borderRadius": "8px 0 0 8px",
+    "backgroundColor": "#f1f3f5",
+    "color": "#333",
+    "fontSize": "18px",
+    "cursor": "pointer",
+    "userSelect": "none",
+    "boxSizing": "border-box",
+}
+STEP_BTN_RIGHT = {
+    **STEP_BTN_LEFT,
+    "borderRight": "1px solid #ddd",
+    "borderLeft": "none",
+    "borderRadius": "0 8px 8px 0",
+}
+STEP_INPUT = {
+    "padding": "8px 6px",
+    "border": "1px solid #ddd",
+    "borderRadius": "0",
+    "width": "84px",
+    "height": "38px",
+    "textAlign": "center",
+    "boxSizing": "border-box",
+    "MozAppearance": "textfield",
+}
 
 app.layout = html.Div(
     style={
@@ -128,7 +157,15 @@ app.layout = html.Div(
                                     "PCA 降维聚类散点图",
                                     style={"color": "#2c3e50", "marginTop": 0},
                                 ),
-                                dcc.Graph(id="pca-scatter"),
+                                dcc.Graph(
+                                    id="pca-scatter",
+                                    config={
+                                        "displayModeBar": True,
+                                        "displaylogo": False,
+                                        "modeBarButtonsToAdd": ["drawrect", "eraseshape"],
+                                        "edits": {"shapePosition": True},
+                                    },
+                                ),
                             ],
                         ),
                         html.Div(
@@ -143,7 +180,10 @@ app.layout = html.Div(
                                     "肘部法则 - 最优 K 值",
                                     style={"color": "#2c3e50", "marginTop": 0},
                                 ),
-                                dcc.Graph(id="elbow-plot"),
+                                dcc.Graph(
+                                    id="elbow-plot",
+                                    config={"displayModeBar": True, "displaylogo": False},
+                                ),
                             ],
                         ),
                     ],
@@ -211,53 +251,74 @@ app.layout = html.Div(
                             children=[
                                 html.Div([
                                     html.Label("年消费额", style={"fontSize": "13px", "color": "#555"}),
-                                    dcc.Input(
-                                        id="api-spending",
-                                        type="number",
-                                        value=12000,
-                                        min=0,
-                                        step=100,
-                                        style={
-                                            "padding": "8px 12px",
-                                            "border": "1px solid #ddd",
-                                            "borderRadius": "8px",
-                                            "width": "140px",
-                                            "marginTop": "4px",
-                                        },
+                                    html.Div(
+                                        style={"display": "flex", "alignItems": "center", "marginTop": "4px"},
+                                        children=[
+                                            html.Button(
+                                                "−", id="spending-minus", n_clicks=0,
+                                                style=STEP_BTN_LEFT,
+                                            ),
+                                            dcc.Input(
+                                                id="api-spending",
+                                                type="number",
+                                                value=12000,
+                                                min=0,
+                                                step=100,
+                                                style=STEP_INPUT,
+                                            ),
+                                            html.Button(
+                                                "+", id="spending-plus", n_clicks=0,
+                                                style=STEP_BTN_RIGHT,
+                                            ),
+                                        ],
                                     ),
                                 ]),
                                 html.Div([
                                     html.Label("购买频次", style={"fontSize": "13px", "color": "#555"}),
-                                    dcc.Input(
-                                        id="api-frequency",
-                                        type="number",
-                                        value=20,
-                                        min=0,
-                                        step=1,
-                                        style={
-                                            "padding": "8px 12px",
-                                            "border": "1px solid #ddd",
-                                            "borderRadius": "8px",
-                                            "width": "140px",
-                                            "marginTop": "4px",
-                                        },
+                                    html.Div(
+                                        style={"display": "flex", "alignItems": "center", "marginTop": "4px"},
+                                        children=[
+                                            html.Button(
+                                                "−", id="frequency-minus", n_clicks=0,
+                                                style=STEP_BTN_LEFT,
+                                            ),
+                                            dcc.Input(
+                                                id="api-frequency",
+                                                type="number",
+                                                value=20,
+                                                min=0,
+                                                step=1,
+                                                style=STEP_INPUT,
+                                            ),
+                                            html.Button(
+                                                "+", id="frequency-plus", n_clicks=0,
+                                                style=STEP_BTN_RIGHT,
+                                            ),
+                                        ],
                                     ),
                                 ]),
                                 html.Div([
                                     html.Label("最近购买天数", style={"fontSize": "13px", "color": "#555"}),
-                                    dcc.Input(
-                                        id="api-recency",
-                                        type="number",
-                                        value=30,
-                                        min=0,
-                                        step=1,
-                                        style={
-                                            "padding": "8px 12px",
-                                            "border": "1px solid #ddd",
-                                            "borderRadius": "8px",
-                                            "width": "140px",
-                                            "marginTop": "4px",
-                                        },
+                                    html.Div(
+                                        style={"display": "flex", "alignItems": "center", "marginTop": "4px"},
+                                        children=[
+                                            html.Button(
+                                                "−", id="recency-minus", n_clicks=0,
+                                                style=STEP_BTN_LEFT,
+                                            ),
+                                            dcc.Input(
+                                                id="api-recency",
+                                                type="number",
+                                                value=30,
+                                                min=0,
+                                                step=1,
+                                                style=STEP_INPUT,
+                                            ),
+                                            html.Button(
+                                                "+", id="recency-plus", n_clicks=0,
+                                                style=STEP_BTN_RIGHT,
+                                            ),
+                                        ],
                                     ),
                                 ]),
                                 html.Button(
@@ -310,16 +371,18 @@ def update_dashboard(k_value):
     if k_value is None:
         k_value = optimal_k
 
-    engine.n_clusters = k_value
-    fitted = engine.fit(df_raw)
+    if k_value not in _DASHBOARD_CACHE:
+        engine.n_clusters = k_value
+        fitted = engine.fit(df_raw)
+        _DASHBOARD_CACHE[k_value] = (
+            create_pca_scatter(fitted, k_value),
+            create_cluster_table(k_value),
+            create_sankey_chart(k_value),
+        )
 
-    pca_fig = create_pca_scatter(fitted, k_value)
-    elbow_fig = create_elbow_chart()
-    table = create_cluster_table(k_value)
-    sankey_fig = create_sankey_chart(k_value)
-
+    pca_fig, table, sankey_fig = _DASHBOARD_CACHE[k_value]
     opt_text = f"肘部推荐 K={optimal_k} | 当前 K={k_value}"
-    return pca_fig, elbow_fig, table, sankey_fig, opt_text
+    return pca_fig, ELBOW_FIG, table, sankey_fig, opt_text
 
 
 def create_pca_scatter(fitted, k_value):
@@ -331,7 +394,7 @@ def create_pca_scatter(fitted, k_value):
         mask = fitted["Cluster"] == cluster_id
         cluster_df = fitted[mask & ~fitted["IsAnomaly"]]
         fig.add_trace(
-            go.Scatter(
+            go.Scattergl(
                 x=cluster_df["PC1"],
                 y=cluster_df["PC2"],
                 mode="markers",
@@ -357,7 +420,7 @@ def create_pca_scatter(fitted, k_value):
     if anomaly_mask.any():
         anomaly_df = fitted[anomaly_mask]
         fig.add_trace(
-            go.Scatter(
+            go.Scattergl(
                 x=anomaly_df["PC1"],
                 y=anomaly_df["PC2"],
                 mode="markers",
@@ -388,6 +451,12 @@ def create_pca_scatter(fitted, k_value):
         plot_bgcolor="#fafafa",
         hovermode="closest",
         height=450,
+        dragmode="zoom",
+        newshape=dict(
+            line=dict(color="#e74c3c", width=2),
+            fillcolor="rgba(231,76,60,0.12)",
+        ),
+        uirevision="pca-keep",
     )
     fig.update_xaxes(zeroline=False, showgrid=True, gridcolor="#eee")
     fig.update_yaxes(zeroline=False, showgrid=True, gridcolor="#eee")
@@ -395,12 +464,8 @@ def create_pca_scatter(fitted, k_value):
 
 
 def create_elbow_chart():
-    _, inertias = determine_optimal_k(
-        engine.scaler.fit_transform(df_raw[FEATURE_COLUMNS].values)
-    )
-
-    ks = [e[0] for e in list(enumerate(inertias, start=1))]
-    vals = inertias
+    ks = [e[0] for e in elbow_data]
+    vals = [e[1] for e in elbow_data]
 
     fig = go.Figure()
     fig.add_trace(
@@ -437,8 +502,6 @@ def create_elbow_chart():
 
 
 def create_cluster_table(k_value):
-    engine.n_clusters = k_value
-    engine.fit(df_raw)
     centers = engine.get_cluster_centers(original_scale=True)
 
     df_table = pd.DataFrame(centers)
@@ -546,12 +609,13 @@ def create_sankey_chart(k_value):
     Output("api-result", "children"),
     [Input("api-predict-btn", "n_clicks")],
     [
-        dash.dependencies.State("api-spending", "value"),
-        dash.dependencies.State("api-frequency", "value"),
-        dash.dependencies.State("api-recency", "value"),
+        State("api-spending", "value"),
+        State("api-frequency", "value"),
+        State("api-recency", "value"),
+        State("k-slider", "value"),
     ],
 )
-def predict_api(n_clicks, spending, frequency, recency):
+def predict_api(n_clicks, spending, frequency, recency, k_value):
     if n_clicks is None or n_clicks == 0:
         return '输入客户特征后点击"预测"按钮查看结果。'
 
@@ -559,6 +623,9 @@ def predict_api(n_clicks, spending, frequency, recency):
         return html.Span("请输入有效的数值", style={"color": "red", "fontWeight": 600})
 
     try:
+        if k_value is not None and engine.n_clusters != k_value:
+            engine.n_clusters = k_value
+            engine.fit(df_raw)
         result = engine.predict({
             "AnnualSpending": float(spending),
             "Frequency": float(frequency),
@@ -619,5 +686,56 @@ def predict_api(n_clicks, spending, frequency, recency):
     except Exception as e:
         return html.Span(f"预测失败: {str(e)}", style={"color": "red"})
 
+
+@app.callback(
+    Output("api-spending", "value"),
+    Input("spending-minus", "n_clicks"),
+    Input("spending-plus", "n_clicks"),
+    State("api-spending", "value"),
+    prevent_initial_call=True,
+)
+def step_spending(minus_clicks, plus_clicks, value):
+    value = 0 if value is None else value
+    if ctx.triggered_id == "spending-plus":
+        value += 100
+    elif ctx.triggered_id == "spending-minus":
+        value = max(0, value - 100)
+    return value
+
+
+@app.callback(
+    Output("api-frequency", "value"),
+    Input("frequency-minus", "n_clicks"),
+    Input("frequency-plus", "n_clicks"),
+    State("api-frequency", "value"),
+    prevent_initial_call=True,
+)
+def step_frequency(minus_clicks, plus_clicks, value):
+    value = 0 if value is None else value
+    if ctx.triggered_id == "frequency-plus":
+        value += 1
+    elif ctx.triggered_id == "frequency-minus":
+        value = max(0, value - 1)
+    return value
+
+
+@app.callback(
+    Output("api-recency", "value"),
+    Input("recency-minus", "n_clicks"),
+    Input("recency-plus", "n_clicks"),
+    State("api-recency", "value"),
+    prevent_initial_call=True,
+)
+def step_recency(minus_clicks, plus_clicks, value):
+    value = 0 if value is None else value
+    if ctx.triggered_id == "recency-plus":
+        value += 1
+    elif ctx.triggered_id == "recency-minus":
+        value = max(0, value - 1)
+    return value
+
+
+_DASHBOARD_CACHE = {}
+ELBOW_FIG = create_elbow_chart()
 
 server = app.server

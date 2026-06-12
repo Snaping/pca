@@ -1,0 +1,10 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(python -m py_compile app.py ml/clustering.py ml/api.py data/generate_data.py main.py)",
+      "Bash(python -c \"import app; print\\(''IMPORT_OK''\\); print\\(''elbow_points='', len\\(app.elbow_data\\)\\); print\\(''elbow_fig_traces='', len\\(app.ELBOW_FIG.data\\)\\); print\\(''cache_keys='', list\\(app._DASHBOARD_CACHE.keys\\(\\)\\)\\); print\\(''layout_ok='', app.app.layout is not None\\)\")",
+      "Bash(python -c \":*)",
+      "Bash(python -c \"import app; app.app.run\\(host=''127.0.0.1'', port=8056, debug=False\\)\")"
+    ]
+  }
+}
