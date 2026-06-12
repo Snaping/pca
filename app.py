@@ -19,6 +19,7 @@ engine = CustomerClusterEngine()
 results = engine.fit(df_raw)
 
 optimal_k, elbow_data = engine.get_elbow_data(df_raw)
+elbow_inertias = [v for _, v in elbow_data]
 engine.n_clusters = optimal_k
 results = engine.fit(df_raw)
 
@@ -94,6 +95,7 @@ app.layout = html.Div(
                                             value=optimal_k,
                                             marks={i: str(i) for i in range(1, 11)},
                                             tooltip={"placement": "bottom", "always_visible": True},
+                                            updatemode="mouseup",
                                         ),
                                     ],
                                 ),
@@ -128,7 +130,7 @@ app.layout = html.Div(
                                     "PCA 降维聚类散点图",
                                     style={"color": "#2c3e50", "marginTop": 0},
                                 ),
-                                dcc.Graph(id="pca-scatter"),
+                                dcc.Graph(id="pca-scatter", config={"displayModeBar": True}),
                             ],
                         ),
                         html.Div(
@@ -143,7 +145,7 @@ app.layout = html.Div(
                                     "肘部法则 - 最优 K 值",
                                     style={"color": "#2c3e50", "marginTop": 0},
                                 ),
-                                dcc.Graph(id="elbow-plot"),
+                                dcc.Graph(id="elbow-plot", config={"displayModeBar": True}),
                             ],
                         ),
                     ],
@@ -204,60 +206,81 @@ app.layout = html.Div(
                         html.Div(
                             style={
                                 "display": "flex",
-                                "gap": "16px",
+                                "gap": "20px",
                                 "flexWrap": "wrap",
                                 "alignItems": "flex-end",
                             },
                             children=[
                                 html.Div([
-                                    html.Label("年消费额", style={"fontSize": "13px", "color": "#555"}),
-                                    dcc.Input(
-                                        id="api-spending",
-                                        type="number",
-                                        value=12000,
-                                        min=0,
-                                        step=100,
-                                        style={
-                                            "padding": "8px 12px",
-                                            "border": "1px solid #ddd",
-                                            "borderRadius": "8px",
-                                            "width": "140px",
-                                            "marginTop": "4px",
-                                        },
+                                    html.Label("年消费额", style={"fontSize": "13px", "color": "#555", "display": "block"}),
+                                    html.Div(
+                                        style={"display": "flex", "alignItems": "center", "marginTop": "4px"},
+                                        children=[
+                                            html.Button("−", id={"type": "step-btn", "field": "spending", "dir": "down"},
+                                                style={"width": "32px", "height": "36px", "fontSize": "18px", "fontWeight": "bold",
+                                                    "backgroundColor": "#e9ecef", "border": "1px solid #ced4da",
+                                                    "borderRadius": "8px 0 0 8px", "cursor": "pointer", "color": "#495057",
+                                                    "display": "flex", "alignItems": "center", "justifyContent": "center",
+                                                    "padding": "0", "lineHeight": "1"}),
+                                            dcc.Input(id="api-spending", type="number", value=12000, min=0, step=100,
+                                                style={"padding": "8px 10px", "border": "1px solid #ced4da", "borderLeft": "none",
+                                                    "borderRight": "none", "width": "100px", "textAlign": "center",
+                                                    "fontSize": "14px", "height": "36px", "boxSizing": "border-box"}),
+                                            html.Button("+", id={"type": "step-btn", "field": "spending", "dir": "up"},
+                                                style={"width": "32px", "height": "36px", "fontSize": "18px", "fontWeight": "bold",
+                                                    "backgroundColor": "#e9ecef", "border": "1px solid #ced4da",
+                                                    "borderRadius": "0 8px 8px 0", "cursor": "pointer", "color": "#495057",
+                                                    "display": "flex", "alignItems": "center", "justifyContent": "center",
+                                                    "padding": "0", "lineHeight": "1"}),
+                                        ],
                                     ),
                                 ]),
                                 html.Div([
-                                    html.Label("购买频次", style={"fontSize": "13px", "color": "#555"}),
-                                    dcc.Input(
-                                        id="api-frequency",
-                                        type="number",
-                                        value=20,
-                                        min=0,
-                                        step=1,
-                                        style={
-                                            "padding": "8px 12px",
-                                            "border": "1px solid #ddd",
-                                            "borderRadius": "8px",
-                                            "width": "140px",
-                                            "marginTop": "4px",
-                                        },
+                                    html.Label("购买频次", style={"fontSize": "13px", "color": "#555", "display": "block"}),
+                                    html.Div(
+                                        style={"display": "flex", "alignItems": "center", "marginTop": "4px"},
+                                        children=[
+                                            html.Button("−", id={"type": "step-btn", "field": "frequency", "dir": "down"},
+                                                style={"width": "32px", "height": "36px", "fontSize": "18px", "fontWeight": "bold",
+                                                    "backgroundColor": "#e9ecef", "border": "1px solid #ced4da",
+                                                    "borderRadius": "8px 0 0 8px", "cursor": "pointer", "color": "#495057",
+                                                    "display": "flex", "alignItems": "center", "justifyContent": "center",
+                                                    "padding": "0", "lineHeight": "1"}),
+                                            dcc.Input(id="api-frequency", type="number", value=20, min=0, step=1,
+                                                style={"padding": "8px 10px", "border": "1px solid #ced4da", "borderLeft": "none",
+                                                    "borderRight": "none", "width": "100px", "textAlign": "center",
+                                                    "fontSize": "14px", "height": "36px", "boxSizing": "border-box"}),
+                                            html.Button("+", id={"type": "step-btn", "field": "frequency", "dir": "up"},
+                                                style={"width": "32px", "height": "36px", "fontSize": "18px", "fontWeight": "bold",
+                                                    "backgroundColor": "#e9ecef", "border": "1px solid #ced4da",
+                                                    "borderRadius": "0 8px 8px 0", "cursor": "pointer", "color": "#495057",
+                                                    "display": "flex", "alignItems": "center", "justifyContent": "center",
+                                                    "padding": "0", "lineHeight": "1"}),
+                                        ],
                                     ),
                                 ]),
                                 html.Div([
-                                    html.Label("最近购买天数", style={"fontSize": "13px", "color": "#555"}),
-                                    dcc.Input(
-                                        id="api-recency",
-                                        type="number",
-                                        value=30,
-                                        min=0,
-                                        step=1,
-                                        style={
-                                            "padding": "8px 12px",
-                                            "border": "1px solid #ddd",
-                                            "borderRadius": "8px",
-                                            "width": "140px",
-                                            "marginTop": "4px",
-                                        },
+                                    html.Label("最近购买天数", style={"fontSize": "13px", "color": "#555", "display": "block"}),
+                                    html.Div(
+                                        style={"display": "flex", "alignItems": "center", "marginTop": "4px"},
+                                        children=[
+                                            html.Button("−", id={"type": "step-btn", "field": "recency", "dir": "down"},
+                                                style={"width": "32px", "height": "36px", "fontSize": "18px", "fontWeight": "bold",
+                                                    "backgroundColor": "#e9ecef", "border": "1px solid #ced4da",
+                                                    "borderRadius": "8px 0 0 8px", "cursor": "pointer", "color": "#495057",
+                                                    "display": "flex", "alignItems": "center", "justifyContent": "center",
+                                                    "padding": "0", "lineHeight": "1"}),
+                                            dcc.Input(id="api-recency", type="number", value=30, min=0, step=1,
+                                                style={"padding": "8px 10px", "border": "1px solid #ced4da", "borderLeft": "none",
+                                                    "borderRight": "none", "width": "100px", "textAlign": "center",
+                                                    "fontSize": "14px", "height": "36px", "boxSizing": "border-box"}),
+                                            html.Button("+", id={"type": "step-btn", "field": "recency", "dir": "up"},
+                                                style={"width": "32px", "height": "36px", "fontSize": "18px", "fontWeight": "bold",
+                                                    "backgroundColor": "#e9ecef", "border": "1px solid #ced4da",
+                                                    "borderRadius": "0 8px 8px 0", "cursor": "pointer", "color": "#495057",
+                                                    "display": "flex", "alignItems": "center", "justifyContent": "center",
+                                                    "padding": "0", "lineHeight": "1"}),
+                                        ],
                                     ),
                                 ]),
                                 html.Button(
@@ -272,6 +295,7 @@ app.layout = html.Div(
                                         "cursor": "pointer",
                                         "fontWeight": 600,
                                         "fontSize": "14px",
+                                        "height": "36px",
                                     },
                                 ),
                             ],
@@ -314,7 +338,7 @@ def update_dashboard(k_value):
     fitted = engine.fit(df_raw)
 
     pca_fig = create_pca_scatter(fitted, k_value)
-    elbow_fig = create_elbow_chart()
+    elbow_fig = create_elbow_chart(elbow_inertias)
     table = create_cluster_table(k_value)
     sankey_fig = create_sankey_chart(k_value)
 
@@ -394,12 +418,8 @@ def create_pca_scatter(fitted, k_value):
     return fig
 
 
-def create_elbow_chart():
-    _, inertias = determine_optimal_k(
-        engine.scaler.fit_transform(df_raw[FEATURE_COLUMNS].values)
-    )
-
-    ks = [e[0] for e in list(enumerate(inertias, start=1))]
+def create_elbow_chart(inertias):
+    ks = list(range(1, len(inertias) + 1))
     vals = inertias
 
     fig = go.Figure()
@@ -437,8 +457,6 @@ def create_elbow_chart():
 
 
 def create_cluster_table(k_value):
-    engine.n_clusters = k_value
-    engine.fit(df_raw)
     centers = engine.get_cluster_centers(original_scale=True)
 
     df_table = pd.DataFrame(centers)
@@ -618,6 +636,44 @@ def predict_api(n_clicks, spending, frequency, recency):
         )
     except Exception as e:
         return html.Span(f"预测失败: {str(e)}", style={"color": "red"})
+
+
+@app.callback(
+    [
+        Output("api-spending", "value", allow_duplicate=True),
+        Output("api-frequency", "value", allow_duplicate=True),
+        Output("api-recency", "value", allow_duplicate=True),
+    ],
+    Input({"type": "step-btn", "field": dash.ALL, "dir": dash.ALL}, "n_clicks"),
+    [
+        dash.State("api-spending", "value"),
+        dash.State("api-frequency", "value"),
+        dash.State("api-recency", "value"),
+    ],
+    prevent_initial_call=True,
+)
+def handle_step_buttons(n_clicks_list, spending, frequency, recency):
+    triggered = dash.ctx.triggered_id
+    if not triggered or not isinstance(triggered, dict):
+        raise dash.exceptions.PreventUpdate
+
+    field = triggered["field"]
+    direction = triggered["dir"]
+    steps = {"spending": 100, "frequency": 1, "recency": 1}
+    step = steps.get(field, 1)
+    delta = step if direction == "up" else -step
+
+    current = {"spending": spending, "frequency": frequency, "recency": recency}
+    val = current.get(field, 0)
+    if val is None:
+        val = 0
+    new_val = max(0, val + delta)
+
+    return (
+        new_val if field == "spending" else spending,
+        new_val if field == "frequency" else frequency,
+        new_val if field == "recency" else recency,
+    )
 
 
 server = app.server
